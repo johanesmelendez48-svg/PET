@@ -625,18 +625,27 @@
       } catch (_) {}
     }
 
+    const REQUIRED_VERSION = "2026-12-17-bloqueos-fix";
+    let lastServerVersion = null;
+
+    // Devuelve la respuesta JSON del Apps Script ({ok, eliminados, version...}).
+    // Si no se puede leer (red/CORS/HTML de error), devuelve { ok: null }.
     async function sendAction(payload) {
       try {
-        await fetch(GAS_URL, {
+        const r = await fetch(GAS_URL, {
           method: "POST",
-          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          redirect: "follow"
         });
-      } catch (_) {}
+        return await r.json();
+      } catch (err) {
+        return { ok: null, error: String(err) };
+      }
     }
 
-    async function syncFromSheet() {
+    async function syncFromSheet(opts) {
+      const silent = !!(opts && opts.silent === true);
       syncChip.textContent = "Sincronizando...";
       try {
         const r = await fetch(GAS_URL, { method: "GET", cache: "no-store" });
@@ -644,6 +653,7 @@
         const data = await r.json();
         if (data && typeof data === "object") {
           if (Array.isArray(data.citas)) state.citas = data.citas;
+          lastServerVersion = data.version || null;
           if (Array.isArray(data.bloqueos)) state.bloqueos = data.bloqueos;
 
     function extraerServicio(item) {
@@ -680,8 +690,8 @@
           }
           saveState();
           renderAll();
-          syncChip.textContent = "Sincronizado";
-          toast("Datos sincronizados");
+          syncChip.textContent = lastServerVersion === REQUIRED_VERSION ? "Sincronizado" : "Sincronizado (script desactualizado)";
+          if (!silent) toast(lastServerVersion === REQUIRED_VERSION ? "Datos sincronizados" : "⚠️ El Apps Script desplegado es una versión antigua: reimplementa Código.gs");
           return;
         }
       } catch (_) {}
@@ -800,11 +810,28 @@
 
     window.eliminarBloqueo = async function(i) {
       const b = state.bloqueos[i];
+      if (!b) return;
+      const fecha = normFecha(b.Fecha ?? b.fecha ?? "");
+      const motivo = String(b.Motivo ?? b.motivo ?? "").trim();
       state.bloqueos.splice(i, 1);
       saveState();
       renderAll();
-      await sendAction({ action: "deleteBloqueo", fecha: normFecha(b?.Fecha ?? b?.fecha ?? "") });
-      toast("Bloqueo eliminado");
+
+      const res = await sendAction({ action: "deleteBloqueo", fecha, motivo });
+
+      // Verificación real: se vuelve a leer la hoja y se comprueba que ya no esté
+      await syncFromSheet({ silent: true });
+      const sigue = state.bloqueos.some(x => normFecha(x.Fecha ?? x.fecha ?? "") === fecha);
+
+      if (sigue) {
+        toast("⚠️ El bloqueo sigue en la hoja. Revisa que el Apps Script esté reimplementado (nueva versión).");
+      } else if (res && res.ok === true && typeof res.eliminados !== "number") {
+        toast("⚠️ Apps Script antiguo (sin deleteBloqueo). Reimplementa Código.gs.");
+      } else if (res && res.ok === false) {
+        toast("Error en el servidor: " + (res.error || "desconocido"));
+      } else {
+        toast("Bloqueo eliminado de la hoja");
+      }
     };
 
     function renderServicios() {
