@@ -457,7 +457,7 @@
       { id: "Turno 4", hora: "14:15 - 16:15" },
       { id: "Turno 5", hora: "16:30 - 18:30" }
     ];
-    function turnoYaPaso(fechaStr, horaRango) {
+function turnoYaPaso(fechaStr, horaRango, margenMinutos = 15) {
   if (!fechaStr) return false;
 
   const ahoraCol = new Date(
@@ -477,7 +477,7 @@
 
   const horaInicio = Number(matchInicio[1]);
   const minInicio = Number(matchInicio[2]);
-  const minutosTurno = horaInicio * 60 + minInicio;
+  const minutosTurno = horaInicio * 60 + minInicio + Number(margenMinutos || 0);
   const minutosAhora = ahoraCol.getHours() * 60 + ahoraCol.getMinutes();
 
   return minutosAhora >= minutosTurno;
