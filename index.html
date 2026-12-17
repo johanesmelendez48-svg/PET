@@ -378,7 +378,7 @@
       <div>
         <span class="hero-kicker">Atención de Lunes a Sábado · 7:30 a. m. a 6:30 p. m.</span>
         <h1>Veterinaria &amp; Spa Mi Mascota</h1>
-        <p>Cada servicio dura 2 horas con 15 minutos de descanso entre turnos. Elige una fecha disponible, selecciona uno de los 5 turnos diarios y revisa el valor del servicio.</p>
+        <p>Cada servicio dura 2 horas. Elige una fecha disponible, selecciona uno de los 5 turnos diarios y revisa el valor del servicio.</p>
       </div>
       <div class="jornada-box">
         <div class="jornada-title">Jornada diaria (5 turnos)</div>
@@ -457,6 +457,31 @@
       { id: "Turno 4", hora: "14:15 - 16:15" },
       { id: "Turno 5", hora: "16:30 - 18:30" }
     ];
+    function turnoYaPaso(fechaStr, horaRango) {
+  if (!fechaStr) return false;
+
+  const ahoraCol = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "America/Bogota" })
+  );
+
+  const yyyy = ahoraCol.getFullYear();
+  const mm = String(ahoraCol.getMonth() + 1).padStart(2, "0");
+  const dd = String(ahoraCol.getDate()).padStart(2, "0");
+  const hoyStr = `${yyyy}-${mm}-${dd}`;
+
+  if (fechaStr < hoyStr) return true;
+  if (fechaStr > hoyStr) return false;
+
+  const matchInicio = String(horaRango || "").match(/(\d{1,2}):(\d{2})/);
+  if (!matchInicio) return false;
+
+  const horaInicio = Number(matchInicio[1]);
+  const minInicio = Number(matchInicio[2]);
+  const minutosTurno = horaInicio * 60 + minInicio;
+  const minutosAhora = ahoraCol.getHours() * 60 + ahoraCol.getMinutes();
+
+  return minutosAhora >= minutosTurno;
+}
 
     const SERVICIOS_DEFAULT = [
       { nombre: "Baño y corte de uñas", precio: 45000 },
@@ -639,21 +664,22 @@
       btnReservar.disabled = false;
 
       TURNOS.forEach(t => {
-        const ocupado = turnoOcupado(fStr, t.id);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "turno-btn";
-        btn.disabled = ocupado;
-        btn.innerHTML = `
-          <div>
-            <div class="turno-title">${t.id}</div>
-            <div class="turno-hour">${t.hora}</div>
-          </div>
-          <span class="badge ${ocupado ? "badge-ocupado" : "badge-libre"}">
-            ${ocupado ? "Ocupado" : "Disponible"}
-          </span>
-        `;
-        if (!ocupado) {
+      const ocupado = turnoOcupado(fStr, t.id);
+      const pasado = turnoYaPaso(fStr, t.hora);
+      const noDisponible = ocupado || pasado;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "turno-btn";
+      btn.disabled = noDisponible;
+      btn.innerHTML = `
+        <div>
+          <div class="turno-title">${t.id}</div>
+          <div class="turno-hour">${t.hora}</div>
+        </div>
+        <span class="badge ${ocupado ? "badge-ocupado" : (pasado ? "badge-ocupado" : "badge-libre")}">
+          ${ocupado ? "Ocupado" : (pasado ? "Vencido" : "Disponible")}
+        </span> `;
+        if (!noDisponible) {
           btn.addEventListener("click", () => {
             document.querySelectorAll(".turno-btn").forEach(el => el.classList.remove("selected"));
             btn.classList.add("selected");
