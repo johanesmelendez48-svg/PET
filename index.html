@@ -499,6 +499,36 @@
     .msg-box.show { display: block; }
     .msg-box.ok { background: var(--ok-bg); color: var(--ok-text); }
     .msg-box.err { background: var(--busy-bg); color: var(--busy-text); }
+  
+    details.acordeon > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0;
+    }
+    details.acordeon[open] > summary { margin-bottom: 10px; }
+    details.acordeon > summary::after { content: "Ver"; font-size: 0.78rem; color: var(--teal); font-weight: 800; }
+    details.acordeon[open] > summary::after { content: "Ocultar"; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px 10px 36px; }
+      .top-card { padding: 12px 14px; border-radius: 14px; margin-bottom: 10px; gap: 8px; }
+      .logo-box { width: 44px; height: 44px; border-radius: 10px; }
+      .brand-name { font-size: 1rem; }
+      .brand-tag { font-size: 0.76rem; }
+      .hero-banner { padding: 14px 16px; border-radius: 14px; gap: 10px; margin-bottom: 10px; }
+      .hero-banner h1 { font-size: 1.2rem; margin-bottom: 4px; }
+      .hero-banner p { font-size: 0.82rem; }
+      .jornada-box { padding: 9px 11px; font-size: 0.76rem; }
+      .info-grid { gap: 8px; margin-bottom: 10px; }
+      .info-card { padding: 12px 14px; border-radius: 14px; }
+      .info-title { font-size: 0.92rem; }
+      .panel { padding: 15px 14px; border-radius: 14px; }
+      .turno-btn { padding: 9px 11px; }
+    }
+
   </style>
 </head>
 <body>
@@ -535,21 +565,20 @@
 
     <div class="hero-banner">
       <div>
-        <span class="hero-kicker">Atención de Lunes a Domingo · 7:30 a. m. a 6:30 p. m.</span>
-        <h1>Servicio de Peluquería Canina y Felina 🐶🐱</h1>
-        <p>¡Será un gusto consentir a tu peludito! 💙 Elige una fecha disponible, selecciona tu turno y déjanos los datos de tu mascota.</p>
+        <span class="hero-kicker">Lun–Dom · 7:30 a. m. – 6:30 p. m.</span>
+        <h1>Peluquería Canina y Felina 🐶🐱</h1>
+        <p>Elige fecha, turno y datos de tu mascota en segundos.</p>
       </div>
       <div class="jornada-box">
-        <div class="jornada-title">Jornada diaria estándar</div>
-        <div class="jornada-line">T1: 07:30–09:30 · T2: 09:45–11:45</div>
-        <div class="jornada-line">T3: 12:00–14:00 · T4: 14:15–16:15</div>
-        <div class="jornada-line">T5: 16:30–18:30</div>
+        <div class="jornada-title">Jornada estándar</div>
+        <div class="jornada-line">T1 07:30–09:30 · T2 09:45–11:45 · T3 12:00–14:00</div>
+        <div class="jornada-line">T4 14:15–16:15 · T5 16:30–18:30</div>
       </div>
     </div>
 
     <div class="info-grid">
-      <section class="info-card">
-        <div class="info-title">✨ ¿Qué incluye el servicio?</div>
+      <details class="info-card acordeon">
+        <summary class="info-title">✨ ¿Qué incluye el servicio?</summary>
         <ul class="incluye-list">
           <li>🛁 Baño</li>
           <li>💨 Secado</li>
@@ -557,13 +586,13 @@
           <li>🐾 Corte de uñas</li>
           <li>🪥 Cepillado dental (si trae su cepillo)</li>
           <li>🧴 Hidratación de nariz y pulpejos</li>
-          <li>🫧 Cosmética especializada según el pelaje</li>
-          <li>✂️ Corte según la raza y tipo de pelo</li>
+          <li>🫧 Cosmética según el pelaje</li>
+          <li>✂️ Corte según raza y pelo</li>
         </ul>
-      </section>
+      </details>
 
-      <section class="info-card">
-        <div class="info-title">💰 Tarifas desde</div>
+      <details class="info-card acordeon">
+        <summary class="info-title">💰 Tarifas desde ($30.000 – $90.000)</summary>
         <div class="tarifas-list">
           <div class="tarifa-item"><span>🐶 Mini / toy</span><strong>$30.000</strong></div>
           <div class="tarifa-item"><span>🐶 Pequeño</span><strong>$40.000</strong></div>
@@ -572,10 +601,9 @@
           <div class="tarifa-item"><span>🐕‍🦺 Gigante</span><strong>$90.000</strong></div>
         </div>
         <div class="nota-variacion">
-          📌 <strong>Nota:</strong> El valor final se confirma al terminar la sesión. Los precios pueden aumentar o disminuir según:<br />
-          🐾 Tamaño de la mascota · 😊 Comportamiento durante el servicio · 🧶 Estado del pelaje
+          📌 Valor final al terminar según tamaño, comportamiento y pelaje.
         </div>
-      </section>
+      </details>
     </div>
 
     <div class="main-grid">
@@ -936,6 +964,12 @@
     });
 
     fechaCita.addEventListener("change", pintarTurnos);
+
+    
+    (function syncAcordeones() {
+      const esDesktop = window.matchMedia("(min-width: 801px)").matches;
+      document.querySelectorAll("details.acordeon").forEach(d => { d.open = esDesktop; });
+    })();
 
     (function init() {
       const now = new Date();
