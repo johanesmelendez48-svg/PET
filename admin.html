@@ -594,7 +594,7 @@
     }
 
     async function sendAction(payload) {
-      if (!GAS_URL || GAS_URL.includes("https://script.google.com/macros/s/AKfycbwab5sQNrMv9ZThwljt9OnJZWAXlBfVDrnx_ibFdfKGAIlPB4S_DKELbyeAQArGUGCFxg/exec")) return { ok: null, error: "Sin URL de Apps Script" };
+      if (!GAS_URL || GAS_URL.includes("PEGA_AQUI")) return { ok: null, error: "Sin URL de Apps Script" };
       try {
         const r = await fetch(GAS_URL, {
           method: "POST",
@@ -610,7 +610,7 @@
 
     async function syncFromSheet(opts) {
       const silent = !!(opts && opts.silent === true);
-      if (!GAS_URL || GAS_URL.includes("https://script.google.com/macros/s/AKfycbwab5sQNrMv9ZThwljt9OnJZWAXlBfVDrnx_ibFdfKGAIlPB4S_DKELbyeAQArGUGCFxg/exec")) {
+      if (!GAS_URL || GAS_URL.includes("PEGA_AQUI")) {
         syncChip.textContent = "Configura GAS_URL";
         return;
       }
@@ -842,7 +842,7 @@
       document.getElementById("passInp").value = "";
     });
 
-    document.getElementById("btnSync").addEventListener("click", syncFromSheet);
+    document.getElementById("btnSync").addEventListener("click", () => syncFromSheet({ silent: false }));
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
