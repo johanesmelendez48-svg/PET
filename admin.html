@@ -497,7 +497,7 @@
 
   <script>
     // PEGA AQUÍ LA URL DE TU NUEVO GOOGLE APPS SCRIPT (la misma que en index.html)
-    const GAS_URL = "PEGA_AQUI_TU_NUEVA_URL_DE_APPS_SCRIPT";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwab5sQNrMv9ZThwljt9OnJZWAXlBfVDrnx_ibFdfKGAIlPB4S_DKELbyeAQArGUGCFxg/exec";
     const STORAGE_KEY = "mi_mascota_admin_state_v7";
     const CLIENT_CACHE_KEY = "mi_mascota_clientes_v7";
     const REQUIRED_VERSION = "2026-12-18-peluqueria";
@@ -594,7 +594,7 @@
     }
 
     async function sendAction(payload) {
-      if (!GAS_URL || GAS_URL.includes("PEGA_AQUI")) return { ok: null, error: "Sin URL de Apps Script" };
+      if (!GAS_URL || GAS_URL.includes("https://script.google.com/macros/s/AKfycbwab5sQNrMv9ZThwljt9OnJZWAXlBfVDrnx_ibFdfKGAIlPB4S_DKELbyeAQArGUGCFxg/exec")) return { ok: null, error: "Sin URL de Apps Script" };
       try {
         const r = await fetch(GAS_URL, {
           method: "POST",
@@ -610,7 +610,7 @@
 
     async function syncFromSheet(opts) {
       const silent = !!(opts && opts.silent === true);
-      if (!GAS_URL || GAS_URL.includes("PEGA_AQUI")) {
+      if (!GAS_URL || GAS_URL.includes("https://script.google.com/macros/s/AKfycbwab5sQNrMv9ZThwljt9OnJZWAXlBfVDrnx_ibFdfKGAIlPB4S_DKELbyeAQArGUGCFxg/exec")) {
         syncChip.textContent = "Configura GAS_URL";
         return;
       }
