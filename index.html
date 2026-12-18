@@ -629,7 +629,7 @@
 
   <script>
     // PEGA AQUÍ LA URL DE TU NUEVO GOOGLE APPS SCRIPT (al implementar como aplicación web)
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbwab5sQNrMv9ZThwljt9OnJZWAXlBfVDrnx_ibFdfKGAIlPB4S_DKELbyeAQArGUGCFxg/exec";
+    const GAS_URL = "PEGA_AQUI_TU_NUEVA_URL_DE_APPS_SCRIPT";
     const CACHE_KEY = "mi_mascota_clientes_v8";
     const GLOBAL_HORARIO_KEY = "mi_mascota_horario_global_v1";
     const SERVICIO_FIJO = "Servicio de Peluquería Canina y Felina";
@@ -946,6 +946,20 @@
       cargarCache();
       pintarTurnos();
       cargarRemoto();
+
+      // Auto-sincronización cada 10 segundos (sin pisar si el usuario está escribiendo)
+      setInterval(() => {
+        if (document.hidden) return;
+        if (btnReservar.disabled) return;
+        const active = document.activeElement;
+        const escribiendo = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+        if (escribiendo) return;
+        cargarRemoto();
+      }, 10000);
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) cargarRemoto();
+      });
     })();
   </script>
 </body>
