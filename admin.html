@@ -502,15 +502,16 @@
     const CLIENT_CACHE_KEY = "mi_mascota_clientes_v7";
     const REQUIRED_VERSION = "2026-12-18-peluqueria";
 
-    const DEFAULT_USERS = [
-      { user: "Johanes", pass: "Johanesmelendez2.0" }
-    ];
+    const ADMIN_TOKEN_KEY = "mi_mascota_admin_token_v1";
+    let adminToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+    let intentosFallidos = 0;
+    let bloqueadoHasta = 0;
 
     let state = {
       citas: [],
       bloqueos: [],
       horarios: [],
-      usuarios: DEFAULT_USERS.slice()
+      usuarios: []
     };
 
     let idxCobroPendiente = null;
@@ -530,6 +531,15 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       setTimeout(() => toastEl.classList.remove("show"), 3000);
+    }
+
+    function escHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function money(v) {
@@ -595,11 +605,12 @@
 
     async function sendAction(payload) {
       if (!GAS_URL || GAS_URL.includes("PEGA_AQUI")) return { ok: null, error: "Sin URL de Apps Script" };
+      const body = adminToken ? { ...payload, token: adminToken } : payload;
       try {
         const r = await fetch(GAS_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(body),
           redirect: "follow"
         });
         return await r.json();
@@ -673,11 +684,11 @@
             <td>${normFecha(c.Fecha ?? c.fecha ?? "")}</td>
             <td>${normTurno(c.Turno ?? c.turno ?? "")}</td>
             <td>${c.Hora ?? c.hora ?? ""}</td>
-            <td>${c.Mascota ?? c.mascota ?? ""}</td>
-            <td>${c.Dueno ?? c.dueno ?? ""}</td>
-            <td>${c.WhatsApp ?? c.whatsapp ?? ""}</td>
+            <td>${escHtml(c.Mascota ?? c.mascota ?? "")}</td>
+            <td>${escHtml(c.Dueno ?? c.dueno ?? "")}</td>
+            <td>${escHtml(c.WhatsApp ?? c.whatsapp ?? "")}</td>
             <td>${c.Servicio ?? c.servicio ?? "Servicio de Peluquería Canina y Felina"}</td>
-            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;" title="${notas}">${notas || "—"}</td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;" title="${escHtml(notas)}">${escHtml(notas) || "—"}</td>
             <td><strong>${valorTexto}</strong></td>
             <td><span class="badge ${badgeCls}">${estadoTexto}</span></td>
             <td>
@@ -694,7 +705,7 @@
       idxCobroPendiente = idx;
       const actual = Number(c.Precio ?? c.precio ?? 0) || "";
       valorCobroInp.value = actual;
-      modalCobroSub.textContent = `Mascota: ${c.Mascota ?? c.mascota ?? ""} — Dueño: ${c.Dueno ?? c.dueno ?? ""} (${normFecha(c.Fecha ?? c.fecha ?? "")} ${normTurno(c.Turno ?? c.turno ?? "")}).`;
+      modalCobroSub.textContent = `Mascota: ${escHtml(c.Mascota ?? c.mascota ?? "")} — Dueño: ${escHtml(c.Dueno ?? c.dueno ?? "")} (${normFecha(c.Fecha ?? c.fecha ?? "")} ${normTurno(c.Turno ?? c.turno ?? "")}).`;
       modalCobro.classList.add("show");
       setTimeout(() => valorCobroInp.focus(), 80);
     };
@@ -765,7 +776,7 @@
         <div class="item-card">
           <div>
             <div class="item-main">${normFecha(b.Fecha ?? b.fecha ?? "")}</div>
-            <div class="item-sub">${b.Motivo ?? b.motivo ?? "Bloqueada"}</div>
+            <div class="item-sub">${escHtml(b.Motivo ?? b.motivo ?? "Bloqueada")}</div>
           </div>
           <button type="button" class="btn btn-danger" style="padding:6px 11px;font-size:0.8rem;" onclick="eliminarBloqueo(${i})">Quitar</button>
         </div>`).join("");
@@ -811,12 +822,34 @@
       renderHorariosResumen();
     }
 
-    loginForm.addEventListener("submit", (e) => {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const ahora = Date.now();
+      if (ahora < bloqueadoHasta) {
+        const seg = Math.ceil((bloqueadoHasta - ahora) / 1000);
+        loginErr.textContent = `Demasiados intentos. Espera ${seg} s.`;
+        loginErr.classList.add("show");
+        return;
+      }
+
       const u = document.getElementById("userInp").value.trim();
       const p = document.getElementById("passInp").value;
-      const ok = state.usuarios.some(item => item.user === u && item.pass === p);
-      if (!ok) { loginErr.classList.add("show"); return; }
+      const res = await sendAction({ action: "login", user: u, pass: p });
+
+      if (!res || !res.ok || !res.token) {
+        intentosFallidos += 1;
+        if (intentosFallidos >= 5) {
+          bloqueadoHasta = Date.now() + 5 * 60 * 1000;
+          intentosFallidos = 0;
+        }
+        loginErr.textContent = "Usuario o contraseña incorrectos.";
+        loginErr.classList.add("show");
+        return;
+      }
+
+      intentosFallidos = 0;
+      adminToken = res.token;
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
       loginErr.classList.remove("show");
       loginBox.style.display = "none";
       appShell.classList.add("show");
@@ -837,6 +870,8 @@
 
     document.getElementById("btnLogout").addEventListener("click", () => {
       if (window._adminSyncTimer) { clearInterval(window._adminSyncTimer); window._adminSyncTimer = null; }
+      adminToken = "";
+      try { sessionStorage.removeItem(ADMIN_TOKEN_KEY); } catch (_) {}
       appShell.classList.remove("show");
       loginBox.style.display = "block";
       document.getElementById("passInp").value = "";
